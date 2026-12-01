@@ -170,10 +170,37 @@ function sendNextElement() {
   }, unit * (element === DIT ? 1 : 3));
 }
 
+/*
+ * Semi-automatic "bug" (Vibroplex style): the dit paddle auto-repeats dits at the
+ * set speed while held; the dah paddle is manual, the key is down for as long as it is held.
+ */
+let bugDitOn = false;
+
+const bugKey = () => setKey(bugDitOn || !!(heldPaddles & DAH));
+
+function bugDit() {
+  if (!(heldPaddles & DIT)) { sending = false; return; }
+  sending = true;
+  const unit = keyingUnit();
+  bugDitOn = true;
+  bugKey();
+  keyerTimer = setTimeout(() => {
+    bugDitOn = false;
+    bugKey();
+    keyerTimer = setTimeout(bugDit, unit);
+  }, unit);
+}
+
 function updatePaddles(bits) {
   if (bits === heldPaddles) return;
   const added = bits & ~heldPaddles;
   heldPaddles = bits;
+
+  if ($('mode').value === 'Bug') {
+    bugKey();
+    if ((added & DIT) && !sending) bugDit();
+    return;
+  }
 
   if ($('mode').value === 'Straight key') {
     setKey(!!bits);
@@ -198,7 +225,7 @@ function updatePaddles(bits) {
 
 export function stopKeyer() {
   clearTimeout(keyerTimer);
-  sending = false;
+  sending = bugDitOn = false;
   heldPaddles = pressedKeys = serialBits = mouseButtons = queuedElement = squeezeRelease = lastElement = 0;
   tracking = squeezing = false;
   touches.clear();
@@ -384,6 +411,7 @@ function onKeyerModeChange() {
   $('padDit').textContent = straight ? 'Straight key' : 'Dit  ·';
   $('padDah').hidden = straight;
   $('padDit').setAttribute('aria-label', straight ? 'Straight key' : 'Dit');
+  stopKeyer();
 }
 
 /* Lock mode: the page ignores everything except the keyer and the unlock button. */
