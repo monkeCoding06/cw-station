@@ -196,6 +196,7 @@ $rigAttrs = rig_attributes($rig ?? default_rig());
               <select id="trainMode">
                 <option value="" selected disabled>Choose…</option>
                 <option>Farnsworth</option>
+                <option>Callsign Copy</option>
                 <option>Koch</option>
                 <option>Alphabetical</option>
                 <option>Single letters</option>
