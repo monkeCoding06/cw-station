@@ -39,7 +39,7 @@ function send_security_headers(): void
     $host = (string) ($_SERVER['HTTP_HOST'] ?? '');
     $live = preg_match('/^[a-z0-9.-]+(:[0-9]{1,5})?$/iD', $host) === 1 ? " wss://$host" : '';
     header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; "
-        . "img-src 'self'; connect-src 'self'$live; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+        . "img-src 'self'; connect-src 'self'$live https://callatlas.deploynest.at; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
     header('X-Content-Type-Options: nosniff');
     header('X-Frame-Options: DENY');
     header('Referrer-Policy: no-referrer');
