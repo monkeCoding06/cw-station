@@ -6,6 +6,7 @@ import { enableAudio, keyingToRuns, playRuns, stopAllVoices } from './audio.js';
 import { setExtraSignals } from './rooms.js';
 import { sample, startBand, stopBand, STATION_COUNT } from './tunehunt.js';
 import { compactCopy, cqFor, makeCallsign, readCopy } from './callsign.js';
+import { describe, lookupCall } from './prefixes.js';
 
 /*
  * Guided receive trainer.
@@ -287,7 +288,13 @@ function checkCopy() {
   phase = 'checked';
   setInputEnabled(false);
   showCopy(expected, typed);
-  if (isCallsign()) $('trainCopy').append(`\nAGN:    ${repeats}`);
+  if (isCallsign()) {
+    $('trainCopy').append(`\nAGN:    ${repeats}`);
+    const mine = gen;
+    lookupCall(call).then(body => {
+      if (body && mine === gen) $('trainCopy').append(`\nFrom:   ${describe(body).replace(/\n/g, '\n        ')}`);
+    }, () => {});
+  }
   if (copyOk) {
     const n = expected.replace(/ /g, '').length;
     for (let i = 0; i < n; i++) countTimers.push(setTimeout(countTrainCopy, i * COUNT_STEP_MS));

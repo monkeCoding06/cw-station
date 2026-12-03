@@ -616,7 +616,7 @@ body.tx #signal { color: var(--accent); }
 #logStatus { margin: 0; font-size: .8rem; color: #6a6657; min-height: 1.2em; }
 .prefix { margin-top: .8rem; display: grid; gap: .3rem; }
 .prefix input { width: 100%; }
-#prefixResult { margin: 0; font-size: .85rem; min-height: 1.2em; color: var(--ink); }
+#prefixResult { margin: 0; font-size: .85rem; min-height: 1.2em; color: var(--ink); white-space: pre-line; }
 #logCount { font-size: .75rem; color: #6a6657; }
 #logList { margin: 0; padding: 0; list-style: none; overflow-y: auto; max-height: 30rem; }
 #logList li { padding: .4rem 0; border-bottom: 1px solid var(--rule); }
