@@ -54,7 +54,8 @@ $rigAttrs = rig_attributes($rig ?? default_rig());
     <button id="rigEdit" type="button" aria-expanded="false"><span class="long">Customize rig</span><span class="short">Rig</span></button>
     <button id="qslOpen" type="button">QSL <b id="qslBadge" hidden></b></button>
     <button id="logToggle" type="button" aria-pressed="false">Log</button>
-    <a class="report" href="https://github.com/monkeCoding06/cw-station/issues" target="_blank" rel="noopener noreferrer"><span class="long">Report bug</span><span class="short">Bug</span></a>
+    <a class="report" href="https://github.com/monkeCoding06/cw-station/issues/new?labels=bug" target="_blank" rel="noopener noreferrer"><span class="long">Report bug</span><span class="short">Bug</span></a>
+    <a class="report" href="https://github.com/monkeCoding06/cw-station/issues/new?labels=enhancement" target="_blank" rel="noopener noreferrer"><span class="long">Request feature</span><span class="short">Idea</span></a>
     <button id="logout"><span class="long">Sign out</span><span class="short">Exit</span></button>
   </div>
 </header>

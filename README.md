@@ -30,4 +30,5 @@ PHP 8.4 and SQLite for accounts, sessions and logbooks, a small Python relay for
 
 ## Feedback
 
-Found a bug? Use the Report bug button in the app, or open an issue on [GitHub](https://github.com/monkeCoding06/cw-station/issues).
+Found a bug? Use the Report bug button in the app to open an issue tagged `bug`, or open an issue on [GitHub](https://github.com/monkeCoding06/cw-station/issues).
+Have an idea? Use the Request feature button to open an issue tagged `enhancement`.
