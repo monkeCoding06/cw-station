@@ -1,6 +1,7 @@
 import { $ } from './util.js';
 import { audioContext, enableAudio, keyingToRuns } from './audio.js';
 import { textToKeying } from './morse.js';
+import { makeCallsign } from './callsign.js';
 import { filterGain, receiverInput, tuneOffset } from './rig.js';
 
 /*
@@ -20,18 +21,10 @@ const MIN_GAP_HZ = 600;
 const LOOKAHEAD_S = 3;
 const SCHEDULE_MS = 400;
 
-const PREFIXES = ['DL', 'OE', 'G', 'F', 'I', 'EA', 'PA', 'SM', 'OH', 'OK', 'SP', 'HB', 'ON', 'W', 'K', 'VE', 'JA', 'UA'];
-const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-
 const pick = (list, rng) => list[Math.floor(rng() * list.length)];
 
-export function makeCall(rng = Math.random) {
-  const suffix = Array.from({ length: 2 + Math.floor(rng() * 2) }, () => pick([...LETTERS], rng)).join('');
-  return `${pick(PREFIXES, rng)}${Math.floor(rng() * 10)}${suffix}`;
-}
-
 export function makeMessage(rng = Math.random) {
-  const a = makeCall(rng), b = makeCall(rng);
+  const a = makeCallsign(rng), b = makeCallsign(rng);
   return pick([
     `CQ CQ DE ${a} ${a} K`,
     `CQ TEST ${a} ${a}`,
