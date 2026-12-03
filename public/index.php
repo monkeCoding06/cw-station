@@ -273,6 +273,7 @@ $rigAttrs = rig_attributes($rig ?? default_rig());
             <option>Iambic B</option>
             <option>Iambic A</option>
             <option>Straight key</option>
+            <option>Bug</option>
           </select>
         </label>
         <label data-rooms="general echo practice"><span class="legend">Speed <output id="speedOut"></output></span>
