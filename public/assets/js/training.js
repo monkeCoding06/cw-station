@@ -5,6 +5,7 @@ import { ALPHABET, PATTERNS, prettify, textToKeying, farnsworthTimeline, normali
 import { enableAudio, keyingToRuns, playRuns, stopAllVoices } from './audio.js';
 import { setExtraSignals } from './rooms.js';
 import { sample, startBand, stopBand, STATION_COUNT } from './tunehunt.js';
+import { compactCopy, cqFor, makeCallsign, readCopy } from './callsign.js';
 
 /*
  * Guided receive trainer.
@@ -18,6 +19,10 @@ import { sample, startBand, stopBand, STATION_COUNT } from './tunehunt.js';
  *                 with ARRL/PARIS spacing (character speed + effective speed),
  *                 hidden from the screen. Copy it with the paddles, then
  *                 press Check copy.
+ *
+ *   Callsign Copy CQ CQ DE <call> with the same timing. Key the call back, or AGN
+ *                 for a repeat of the call. A correct call is confirmed at the
+ *                 word boundary; Check copy grades an unfinished attempt.
  *
  *   Tune in       several simulated stations on different frequencies and
  *                 speeds. Tune to them by ear and write notes; nothing is checked.
@@ -48,8 +53,15 @@ let phase = 'idle';           // idle | receiving | copying | checked
 let exercise = '';
 let known = START_KNOWN;
 let countTimers = [];
+let copyOk = false;
+
+// Callsign Copy round
+let call = '';
+let repeats = 0;
 
 const isFarnsworth = () => method === 'Farnsworth';
+const isCallsign = () => method === 'Callsign Copy';
+const isCopyExercise = () => isFarnsworth() || isCallsign();
 const isListen = () => method === 'Single letters';
 const isTune = () => method === 'Tune in';
 const isTyping = () => isListen() || isTune();
@@ -189,9 +201,8 @@ function copy(char) {
 
 const typedText = () => normalizeText(getDecodedText().replace(/□/g, '?'));
 
-function showCopy(expected) {
+function showCopy(expected, typed = typedText()) {
   const box = $('trainCopy');
-  const typed = typedText();
   box.textContent = '';
   if (expected === undefined) {
     box.textContent = typed ? `Copied: ${typed}` : '';
@@ -208,30 +219,33 @@ function showCopy(expected) {
   if (typed.length < expected.length) mark('_'.repeat(expected.length - typed.length));
 }
 
-function showFarnsworth(status) {
+function showExercise(status) {
   const enabled = {
     trainReplay: phase === 'copying' || phase === 'checked',
     trainCheck: phase === 'copying',
-    trainNext: phase === 'copying' || phase === 'checked',
+    trainNext: phase === 'copying' || phase === 'checked' || (isCallsign() && phase === 'receiving'),
   };
   for (const [id, on] of Object.entries(enabled)) $(id).disabled = !on;
   $('trainRestart').disabled = false;
-  $('trainChar').textContent = { receiving: 'Receiving…', copying: 'Copy with your paddles', checked: 'Checked' }[phase] ?? '–';
-  $('trainPos').textContent = `Farnsworth · chars ${charWpm()} WPM · effective ${effWpm()} WPM · ${known} characters`;
+  const checked = isCallsign() ? (copyOk ? 'Correct ✓' : 'Not quite') : 'Checked';
+  $('trainChar').textContent = { receiving: 'Receiving…', copying: 'Copy with your paddles', checked }[phase] ?? '–';
+  $('trainPos').textContent = isCallsign()
+    ? `Callsign Copy · chars ${charWpm()} WPM · effective ${effWpm()} WPM · TX ${$('speed').value} WPM · ${repeats} AGN`
+    : `Farnsworth · chars ${charWpm()} WPM · effective ${effWpm()} WPM · ${known} characters`;
   $('trainStatus').textContent = status;
 }
 
-function startExercise(fresh) {
+/** Plays `text` with the input closed, so the trainer is never copied as the learner's keying. */
+function receive(text, status) {
   cancelPlayback();
-  if (fresh || !exercise) exercise = makeExercise();
   clearMonitor();
   $('trainCopy').textContent = '';
   phase = 'receiving';
   setInputEnabled(false);
-  showFarnsworth('Listen to the whole transmission');
+  showExercise(status);
   enableAudio();
   const mine = gen;
-  const { runs } = farnsworthTimeline(exercise, charWpm(), effWpm());
+  const { runs } = farnsworthTimeline(text, charWpm(), effWpm());
   const { end } = playRuns(runs);
   $('trainLcd').classList.add('receiving');
   timer = setTimeout(() => {
@@ -239,25 +253,48 @@ function startExercise(fresh) {
     $('trainLcd').classList.remove('receiving');
     phase = 'copying';
     setInputEnabled(true);
-    showFarnsworth('Key what you heard, then press Check copy');
+    showExercise(isCallsign() ? 'Key the callsign, or AGN for a repeat' : 'Key what you heard, then press Check copy');
     $('padDit').focus();
   }, Math.max(0, end - performance.now()));
+}
+
+function startExercise(fresh) {
+  if (isCallsign() && (fresh || !call)) {
+    call = makeCallsign();
+    repeats = 0;
+  }
+  if (fresh || !exercise) exercise = isCallsign() ? cqFor(call) : makeExercise();
+  receive(exercise, 'Listen to the whole transmission');
+}
+
+function onCopyWord() {
+  if (!isCallsign() || phase !== 'copying') return;
+  const action = readCopy(typedText(), call);
+  if (action === 'agn') {
+    repeats++;
+    receive(call, 'AGN - here is the callsign again');
+  } else if (action === 'correct') {
+    checkCopy();
+  }
 }
 
 function checkCopy() {
   if (phase !== 'copying') return;
   commitLetter();
-  const ok = typedText() === exercise;
+  const expected = isCallsign() ? call : exercise;
+  const typed = isCallsign() ? compactCopy(typedText()) : typedText();
+  copyOk = typed === expected;
   phase = 'checked';
   setInputEnabled(false);
-  showCopy(exercise);
-  if (ok) {
-    const n = exercise.replace(/ /g, '').length;
+  showCopy(expected, typed);
+  if (isCallsign()) $('trainCopy').append(`\nAGN:    ${repeats}`);
+  if (copyOk) {
+    const n = expected.replace(/ /g, '').length;
     for (let i = 0; i < n; i++) countTimers.push(setTimeout(countTrainCopy, i * COUNT_STEP_MS));
-    known = Math.min(known + 1, SEQUENCES.Farnsworth.length);
-    showFarnsworth('Correct - press Next, or raise the effective speed first');
+    if (isFarnsworth()) known = Math.min(known + 1, SEQUENCES.Farnsworth.length);
+    showExercise(isCallsign() ? 'Correct - press Next for a new station' : 'Correct - press Next, or raise the effective speed first');
   } else {
-    showFarnsworth('Not quite - compare, then Replay or Next');
+    showExercise('Not quite - compare, then Replay or Next');
   }
   $('trainNext').focus();
 }
@@ -290,9 +327,9 @@ function begin() {
     $('trainNotes').focus();
     return;
   }
-  if (isFarnsworth()) {
+  if (isCopyExercise()) {
     known = START_KNOWN;
-    exercise = '';
+    exercise = call = '';
     startExercise(true);
     return;
   }
@@ -315,7 +352,8 @@ function chooseMethod(name) {
   sequence = SEQUENCES[name] ?? [];
   phase = 'idle';
   setInputEnabled(!isTyping());
-  setFarnsworthUi(isFarnsworth());
+  setFarnsworthUi(isCopyExercise());
+  $('speed').closest('label').hidden = !isCallsign();
   $('trainType').closest('.type-box').hidden = !isListen();
   $('trainNotesBox').hidden = !isTune();
   $('trainFallLabel').hidden = !isTune();
@@ -324,10 +362,10 @@ function chooseMethod(name) {
   $('trainReplay').hidden = isTune();
   $('trainRestart').textContent = isTune() ? 'New band' : 'Restart';
   document.querySelector('.keyer').classList.toggle('typing', isTyping());
-  $('trainMorse').hidden = isFarnsworth() || isTyping();
-  hooks.letter = isFarnsworth() || isTune() ? () => {} : isListen() ? copyListen : copy;
-  // Farnsworth is answered at the learner's own sending speed
-  setKeyingSpeed(isFarnsworth() ? undefined : () => 1200 / charWpm());
+  $('trainMorse').hidden = isCopyExercise() || isTyping();
+  hooks.letter = isCopyExercise() || isTune() ? () => {} : isListen() ? copyListen : copy;
+  // Farnsworth and Callsign Copy are answered at the learner's own sending speed
+  setKeyingSpeed(isCopyExercise() ? undefined : () => 1200 / charWpm());
   if (isFarnsworth()) {
     $('trainSpeed').value = DEFAULT_CHAR_WPM;
     $('trainEff').value = DEFAULT_EFF_WPM;
@@ -345,7 +383,7 @@ export function initTraining() {
   $('trainMode').onchange = () => chooseMethod($('trainMode').value);
   $('trainReplay').onclick = () => {
     if (isListen()) { clearMonitor(); playTarget(); $('trainType').focus(); return; }
-    if (isFarnsworth()) { startExercise(false); return; }
+    if (isCopyExercise()) { startExercise(false); return; }
     clearMonitor();
     play();
     $('padDit').focus();
@@ -363,21 +401,27 @@ export function initTraining() {
   $('trainSpeed').addEventListener('input', () => {
     syncSpeeds();
     updateLabels();
-    if (isFarnsworth()) showFarnsworth($('trainStatus').textContent);
+    if (isCopyExercise()) showExercise($('trainStatus').textContent);
     else { show($('trainStatus').textContent); if (active()) play(); }
   });
   $('trainEff').addEventListener('input', () => {
     syncSpeeds();
     updateLabels();
-    if (isFarnsworth()) showFarnsworth($('trainStatus').textContent);
+    if (isCopyExercise()) showExercise($('trainStatus').textContent);
   });
+  $('speed').addEventListener('input', () => { if (isCallsign()) showExercise($('trainStatus').textContent); });
   $('vol').addEventListener('input', updateLabels);
   updateLabels();
 }
 
 export function enterTraining() {
   leaveTraining();
-  hooks.text = () => { if (isFarnsworth() && phase === 'copying') showCopy(); };
+  hooks.text = () => { if (isCopyExercise() && phase === 'copying') showCopy(); };
+  // The keyer can report a word boundary from inside a key-down; act once it has finished
+  hooks.word = () => {
+    const mine = gen;
+    setTimeout(() => { if (mine === gen) onCopyWord(); });
+  };
 }
 
 export function leaveTraining() {
@@ -387,13 +431,16 @@ export function leaveTraining() {
   index = wrong = right = 0;
   target = '';
   phase = 'idle';
-  exercise = '';
+  exercise = call = '';
+  repeats = 0;
   $('trainMode').value = '';
   hooks.letter = () => {};
   hooks.text = () => {};
+  hooks.word = () => {};
   setKeyingSpeed();
   setInputEnabled(true);
   setFarnsworthUi(false);
+  $('speed').closest('label').hidden = true;
   $('trainNotesBox').hidden = true;
   $('trainNotes').value = '';
   $('trainCopy').textContent = '';
