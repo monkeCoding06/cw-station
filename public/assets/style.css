@@ -17,11 +17,12 @@
   --margin: #d98a82;
   --ink: #23324f;
   --accent: #d9a441;
-  --legend: .66rem/1 "Segoe UI", system-ui, sans-serif;
+  --legend: .7rem/1 "Segoe UI", system-ui, sans-serif;
   --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
 
 * { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 [hidden] { display: none !important; }
 
 body {
@@ -29,7 +30,7 @@ body {
   min-height: 100vh;
   background: var(--bench);
   color: var(--print);
-  font: 15px/1.4 "Segoe UI", system-ui, sans-serif;
+  font: .9375rem/1.4 "Segoe UI", system-ui, sans-serif;
 }
 
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -167,6 +168,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-
   align-items: start;
 }
 .bench, .side { display: grid; gap: 1rem; min-width: 0; }
+.side > * { min-width: 0; }
 
 /* ---------- Black units (receiver and keyer) ---------- */
 
@@ -284,7 +286,7 @@ body.rx-on #cursor { opacity: .85; }
   position: relative;
   height: 1.3rem;
   margin-top: 2px;
-  font: .62rem/1 var(--mono);
+  font: .66rem/1 var(--mono);
   color: var(--print-dim);
 }
 .scale span { position: absolute; top: .45rem; transform: translateX(-50%); white-space: nowrap; }
@@ -540,7 +542,7 @@ body.tx #signal { color: var(--accent); }
 #chatPing {
   float: right; padding: .05rem .5rem; background: none; cursor: pointer;
   border: 1px solid var(--panel-edge); border-radius: 3px;
-  color: var(--print-dim); font: 600 .62rem/1.4 "Segoe UI", system-ui, sans-serif;
+  color: var(--print-dim); font: 600 .66rem/1.4 "Segoe UI", system-ui, sans-serif;
   letter-spacing: .08em; text-transform: uppercase;
 }
 #chatPing[aria-pressed=true] { color: #1a1408; background: var(--accent); border-color: var(--accent); }
@@ -577,6 +579,14 @@ body.tx #signal { color: var(--accent); }
 #trainType { text-transform: uppercase; text-align: center; font-size: 1.1rem; }
 .training .tools button { width: auto; min-width: 4.5rem; padding: .2rem .5rem; }
 .training .knobs { justify-content: space-around; }
+/* copy exercises put a status sentence in the big line, so it wraps and the LCD grows */
+#trainLcd.exercise #trainChar { font-size: clamp(1.4rem, 4.5vw, 2.4rem); line-height: 1.2; overflow-wrap: anywhere; }
+#trainLcd.exercise .lcd-line { font-size: .8rem; line-height: 1.35; overflow-wrap: anywhere; }
+.training .knob-group { min-width: 0; }
+.training .knob-group .legend { text-align: center; overflow-wrap: anywhere; }
+/* tapes sit in the gap above the knob labels, never on them */
+.training .knobs { margin-top: 2rem; }
+.training .tape { top: calc(var(--split, 60%) - 1rem) !important; max-width: 90%; }
 
 /* ---------- Logbook ---------- */
 
@@ -635,7 +645,7 @@ summary { cursor: pointer; font: var(--legend); letter-spacing: .14em; text-tran
 
 /* ---------- Small screens ---------- */
 
-@media (max-width: 1199px), (max-height: 559px) {
+@media (max-width: 1199px), (max-height: 679px) {
   /* one scrolling column: online list first, then receiver, keyer, logbook, footer, chart */
   .station { grid-template-columns: minmax(0, 620px); }
   .station > * { min-width: 0; }
@@ -672,7 +682,9 @@ summary { cursor: pointer; font: var(--legend); letter-spacing: .14em; text-tran
 
 /* ---------- Desktop: the whole station fits one viewport ---------- */
 
-@media (min-width: 1200px) and (min-height: 560px) {
+@media (min-width: 1200px) and (min-height: 680px) {
+  /* 16px up to 1920x1080, then grows with the smaller of width and height */
+  html { font-size: clamp(16px, min(.833vw, 1.48vh), 24px); }
   body { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
   .top, .claim { flex: none; }
 
@@ -680,9 +692,9 @@ summary { cursor: pointer; font: var(--legend); letter-spacing: .14em; text-tran
     flex: 1;
     min-height: 0;
     width: 100%;
-    max-width: 1500px;
+    max-width: 93.75rem;
     margin: .6rem auto 0;
-    grid-template-columns: minmax(240px, 1fr) minmax(0, 640px) minmax(200px, 1fr);
+    grid-template-columns: minmax(15rem, 1fr) minmax(0, 40rem) minmax(12.5rem, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
     align-items: stretch;
   }
@@ -707,11 +719,11 @@ summary { cursor: pointer; font: var(--legend); letter-spacing: .14em; text-tran
   .scope canvas { position: absolute; inset: 0; }
   #dial { font-size: clamp(1.4rem, 4.2vh, 2.2rem); }
   .power-switch { grid-column: 2; grid-row: 1; width: 4rem; gap: .3rem; }
-  #power { width: 1.6rem; height: clamp(2.2rem, 5vh, 3.2rem); }
+  #power { width: 1.6rem; height: clamp(1.9rem, 4.6vh, 3.2rem); }
   #power::after { width: .9rem; height: clamp(1rem, 2.4vh, 1.5rem); margin-left: -.45rem; top: 55%; }
   #power[aria-pressed=true]::after { top: .1rem; }
-  .tools { grid-column: 2; grid-row: 2; flex-direction: column; justify-content: flex-start; align-self: start; margin: 0; gap: .4rem; }
-  .tools button { min-width: 0; width: 4rem; min-height: 2.1rem; padding: .2rem 0; }
+  .tools { grid-column: 2; grid-row: 2; flex-direction: column; justify-content: flex-start; align-self: start; margin: 0; gap: clamp(.25rem, .6vh, .4rem); }
+  .tools button { min-width: 0; width: 4rem; min-height: clamp(1.5rem, 3.6vh, 2.1rem); padding: .1rem 0; }
   .strip { grid-column: 1 / -1; grid-row: 3; margin: 0; }
   .knobs { grid-column: 1 / -1; grid-row: 4; margin: 0; }
   .knob-sm { width: clamp(2.4rem, 6.5vh, 3.2rem); height: clamp(2.4rem, 6.5vh, 3.2rem); }
@@ -729,6 +741,12 @@ summary { cursor: pointer; font: var(--legend); letter-spacing: .14em; text-tran
   #onlineList { flex: 1 1 3rem; min-height: 0; max-height: none; align-content: flex-start; }
   #chatLog { flex: 1 1 5rem; height: auto; min-height: 4rem; }
   .side details { grid-row: 2; max-height: 40vh; overflow: auto; }
+}
+
+/* short desktops: no room for the knobs under the tool column, so they stay left of it */
+@media (min-width: 1200px) and (min-height: 680px) and (max-height: 780px) {
+  .rig > .strip, .rig > .knobs { grid-column: 1; }
+  .rig > .tools { grid-row: 2 / 5; }
 }
 
 /* ---------- Rig appearance ---------- */
@@ -1025,7 +1043,7 @@ body.awards-open .bench, body.awards-open .logbook { display: none; }
 .q-shade { position: absolute; inset: 0; background: var(--q-bg); }
 .q-text { position: relative; display: grid; gap: .15rem; align-content: center; justify-items: start; height: 100%; padding: 1rem 1.4rem; }
 .q-tag { color: var(--q-accent); font-weight: 700; letter-spacing: .3em; }
-.q-text strong { font-size: 1.7rem; letter-spacing: .08em; }
+.q-text strong { font-size: clamp(1.2rem, 5.5vw, 1.7rem); letter-spacing: .08em; }
 .q-text em { margin-top: .3rem; color: var(--q-accent); font-style: normal; font-size: .85rem; overflow-wrap: anywhere; }
 .qsl[data-style=border]::after { content: ""; position: absolute; inset: .5rem; border: 2px solid var(--q-accent); pointer-events: none; }
 .qsl[data-style=stripe]::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: .8rem; background: var(--q-accent); }
@@ -1076,7 +1094,7 @@ input[type=color] { width: 2.4rem; height: 2rem; padding: 0; background: none; b
   .bench, .logbook { grid-column: 1 / -1; grid-row: 2; min-height: 0; }
   #onlinePanel { grid-column: 1 / -1; grid-row: 1; }
   .side details { grid-column: 1; grid-row: 3; }
-  .foot { grid-column: 2; grid-row: 3; padding: 0; text-align: right; align-self: center; font-size: .56rem; line-height: 1.25; }
+  .foot { grid-column: 2; grid-row: 3; padding: 0; text-align: right; align-self: center; font-size: clamp(.6rem, 2.6vw, .72rem); line-height: 1.25; }
   .bench, .side details, .foot, #onlinePanel { order: 0; }
 
   .logbook { display: none; overflow: auto; }
@@ -1118,7 +1136,7 @@ input[type=color] { width: 2.4rem; height: 2rem; padding: 0; background: none; b
   .meter { width: 4rem; height: 2.2rem; }
   .knobs { grid-column: 1; grid-row: 3; margin: 0; flex-wrap: nowrap; justify-content: space-between; gap: .3rem; }
   .knob-group { gap: .2rem; }
-  .knob-group .legend { font-size: .56rem; }
+  .knob-group .legend { font-size: clamp(.56rem, 2.6vw, .66rem); letter-spacing: .08em; }
   .knob-sm { width: 2.4rem; height: 2.4rem; }
   .knob-lg { width: 3rem; height: 3rem; }
   .knob-xl { width: clamp(3.2rem, 9dvh, 4rem); height: clamp(3.2rem, 9dvh, 4rem); }
@@ -1128,6 +1146,15 @@ input[type=color] { width: 2.4rem; height: 2rem; padding: 0; background: none; b
   #trainChar { font-size: 2.2rem; line-height: 1; }
   #trainMorse { font-size: 1.2rem; line-height: 1.1; }
   #trainLcd .lcd-line { line-height: 1.2; }
+  #trainLcd.exercise #trainChar { font-size: clamp(1.1rem, 6vw, 1.6rem); }
+  #trainLcd.exercise .lcd-line { font-size: .7rem; }
+  .train-copy { max-height: none; overflow: visible; }
+  .training .strip { min-height: 1.8rem; }
+  .training .knobs { flex-wrap: wrap; justify-content: space-around; }
+  .training .knob-group { flex: 1 1 4.5rem; }
+  body:has(.training:not([hidden])) { height: auto; min-height: 100dvh; overflow: visible; }
+  body:has(.training:not([hidden])) .station { min-height: 0; }
+  .rig.training { grid-template-rows: auto auto auto; }
   .train-row { margin-top: .2rem; }
   .train-row label { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .4rem; }
   .train-row select { padding: .15rem .3rem; font-size: .85rem; }
@@ -1173,7 +1200,7 @@ input[type=color] { width: 2.4rem; height: 2rem; padding: 0; background: none; b
   #chatForm input, #chatForm button { padding: .4rem .6rem; }
 
   .side details { padding: .1rem .6rem; position: relative; }
-  summary { font-size: .6rem; }
+  summary { font-size: .66rem; }
   .side details[open] .ref {
     position: absolute; left: 0; bottom: calc(100% + .4rem); z-index: 25;
     width: calc(100vw - 1rem); max-height: 55dvh; overflow: auto; margin: 0; padding: .7rem;
@@ -1239,13 +1266,13 @@ input[type=color] { width: 2.4rem; height: 2rem; padding: 0; background: none; b
   .knob-sm { width: 1.9rem; height: 1.9rem; }
   .knob-lg { width: 2.2rem; height: 2.2rem; }
   .knob-xl { width: 2.6rem; height: 2.6rem; }
-  .knob-group .legend { font-size: .45rem; letter-spacing: 0; }
+  .knob-group .legend { font-size: .5rem; letter-spacing: 0; }
   .knobs { gap: .15rem; }
   .tools button { width: 2.8rem; min-height: 2rem; font-size: .6rem; }
 }
 
 /* awards tab replaces the logbook and rig */
-@media (max-width: 1199px), (max-height: 559px) {
+@media (max-width: 1199px), (max-height: 679px) {
   body.awards-open .awards-page { grid-column: 1 / -1; grid-row: auto; order: 1; }
 }
 

@@ -99,6 +99,7 @@ function setFarnsworthUi(on) {
   $('trainNext').hidden = !on;
   $('trainCopy').hidden = !on;
   $('trainMorse').hidden = on;
+  $('trainLcd').classList.toggle('exercise', on);
 }
 
 /* ======================= per-character methods ======================= */
