@@ -3,7 +3,7 @@ import { ALPHABET, PATTERNS, prettify } from './morse.js';
 import { enableAudio, setSidetone, unitMs } from './audio.js';
 
 /*
- * The transmit key: iambic/straight keyer, input handling and the TX decoder.
+ * The transmit key: iambic, bug, sideswiper and straight keyer, input handling and the TX decoder.
  * Rooms plug in by assigning the `hooks` below.
  */
 
@@ -171,15 +171,17 @@ function sendNextElement() {
 }
 
 /*
- * Semi-automatic "bug" (Vibroplex style): the dit paddle auto-repeats dits at the
- * set speed while held; the dah paddle is manual, the key is down for as long as it is held.
+ * Semi-automatic "bug" (Vibroplex style). The dit side drives a pendulum that sends dits
+ * at the set speed while held and always finishes the dit it started. The dah side is a
+ * plain contact, down for as long as it is held. A real bug has one lever, so dits pause
+ * while the dah side is held and resume one unit after it is let go.
  */
 let bugDitOn = false;
 
 const bugKey = () => setKey(bugDitOn || !!(heldPaddles & DAH));
 
 function bugDit() {
-  if (!(heldPaddles & DIT)) { sending = false; return; }
+  if (heldPaddles !== DIT) { sending = false; return; }
   sending = true;
   const unit = keyingUnit();
   bugDitOn = true;
@@ -191,18 +193,34 @@ function bugDit() {
   }, unit);
 }
 
+function updateBug(added, removed) {
+  if ((added | removed) & DAH) {
+    clearTimeout(keyerTimer);
+    sending = bugDitOn = false;
+    if ((removed & DAH) && heldPaddles === DIT) {
+      sending = true;
+      keyerTimer = setTimeout(bugDit, keyingUnit());
+    }
+  } else if ((added & DIT) && !sending) {
+    bugDit();
+  }
+  bugKey();
+}
+
 function updatePaddles(bits) {
   if (bits === heldPaddles) return;
   const added = bits & ~heldPaddles;
+  const removed = heldPaddles & ~bits;
   heldPaddles = bits;
 
-  if ($('mode').value === 'Bug') {
-    bugKey();
-    if ((added & DIT) && !sending) bugDit();
+  const mode = $('mode').value;
+  if (mode === 'Bug') {
+    updateBug(added, removed);
     return;
   }
 
-  if ($('mode').value === 'Straight key') {
+  // A sideswiper's two contacts are wired together, so it keys like a straight key.
+  if (mode === 'Straight key' || mode === 'Sideswiper') {
     setKey(!!bits);
     return;
   }
@@ -216,7 +234,7 @@ function updatePaddles(bits) {
     squeezing = true;
     queuedElement = 0;
   } else if (!bits && squeezing) {
-    squeezeRelease = $('mode').value === 'Iambic B' ? oppositeOf(lastElement) : 0;
+    squeezeRelease = mode === 'Iambic B' ? oppositeOf(lastElement) : 0;
     squeezing = false;
   } else if (added && added !== lastElement) {
     queuedElement = added;
@@ -405,12 +423,21 @@ const menuOpen = () => !!document.querySelector('#callMenu:not([hidden]), .setti
 
 const isFormControl = el => /INPUT|SELECT|SUMMARY|BUTTON|TEXTAREA/.test(el.tagName) && !el.closest('#pad');
 
+const PAD_LABELS = {
+  'Straight key': ['Straight key'],
+  Sideswiper: ['◂  Left', 'Right  ▸'],
+};
+
 function onKeyerModeChange() {
   clearMonitor();
-  const straight = $('mode').value === 'Straight key';
-  $('padDit').textContent = straight ? 'Straight key' : 'Dit  ·';
-  $('padDah').hidden = straight;
-  $('padDit').setAttribute('aria-label', straight ? 'Straight key' : 'Dit');
+  const [dit, dah] = PAD_LABELS[$('mode').value] || ['Dit  ·', 'Dah  −'];
+  $('padDit').textContent = dit;
+  $('padDit').setAttribute('aria-label', dit.replace(/[^\w ]/g, '').trim());
+  $('padDah').hidden = !dah;
+  if (dah) {
+    $('padDah').textContent = dah;
+    $('padDah').setAttribute('aria-label', dah.replace(/[^\w ]/g, '').trim());
+  }
   stopKeyer();
 }
 
